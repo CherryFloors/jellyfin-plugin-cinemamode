@@ -271,7 +271,15 @@ namespace Jellyfin.Plugin.CinemaMode
         private InternalItemsQuery BaseQuery(bool IsPlayed)
         {
             InternalItemsQuery baseQuery = new InternalItemsQuery(this.User);
-            baseQuery.HasTrailer = true;
+            if (this.Config.TrailersLibrary == "-")
+            {
+                baseQuery.HasTrailer = true;
+            }
+            else
+            {
+                baseQuery.ParentId = Guid.Parse(this.Config.TrailersLibrary);
+                baseQuery.Recursive = true;
+            }
             baseQuery.IncludeItemTypes = new BaseItemKind[] { BaseItemKind.Movie };
             baseQuery.ExcludeItemIds = this.ShownTrailers.ToArray();
 
@@ -330,7 +338,10 @@ namespace Jellyfin.Plugin.CinemaMode
         private void QueryTrailers(InternalItemsQuery query)
         {
             IReadOnlyList<BaseItem> baseItems = Plugin.LibraryManager.GetItemList(query);
-            IEnumerable<Movie> moviesIter = baseItems.OfType<Movie>().Where(x => x.LocalTrailers.Count > 0);
+            IEnumerable<Movie> moviesIter = baseItems.OfType<Movie>();
+            moviesIter = this.Config.TrailersLibrary == "-"
+                ? moviesIter.Where(movie => movie.LocalTrailers.Count > 0)
+                : moviesIter.Where(movie => !string.IsNullOrWhiteSpace(movie.Path));
 
             // TODO: Remove when jf team fixes min rating query
             if (this.Config.EnforceRatingLimitTrailers)
@@ -365,6 +376,11 @@ namespace Jellyfin.Plugin.CinemaMode
             this.ShownTrailers.Add(movie.Id);
             this.Trailers.RemoveAt(idx);
 
+            if (this.Config.TrailersLibrary != "-")
+            {
+                return new IntroInfo { ItemId = movie.Id, Path = movie.Path };
+            }
+
             int trailerID = this.RNG.Next(movie.LocalTrailers.Count);
             BaseItem item = movie.LocalTrailers.ElementAt(trailerID);
             return new IntroInfo { ItemId = item.Id, Path = item.Path };
@@ -372,6 +388,13 @@ namespace Jellyfin.Plugin.CinemaMode
 
         public IEnumerable<IntroInfo> GetTrailers()
         {
+            if (this.Config.TrailersLibrary != "-"
+                && (!Guid.TryParse(this.Config.TrailersLibrary, out Guid libraryId) || libraryId == Guid.Empty))
+            {
+                this.Logger.LogWarning("|jellyfin-cinema-mode| Invalid trailers library ID");
+                yield break;
+            }
+
             // Early break if we are enforcing trailer limit and the feature is "unrated" or has no rating
             if (this.Config.EnforceRatingLimitTrailers && this.Feature.InheritedParentalRatingValue == null)
             {

@@ -86,6 +86,16 @@
                         <legend>
                             <h3 class="sectionTitle">Trailers</h3>
                         </legend>
+                        <div class="selectContainer selectLibrary flex-shrink-zero">
+                            <label class="selectLabel" for="trailersLibrarySelect">Trailer Source</label>
+                            <select is="emby-select" class="emby-select-withcolor emby-select" id="trailersLibrarySelect"></select>
+                            <div class="selectArrowContainer">
+                                <span class="selectArrow material-icons keyboard_arrow_down" aria-hidden="true"></span>
+                            </div>
+                            <div class="fieldDescription">
+                                Play local trailers attached to movies, or select a Movies library whose videos will play as trailers.
+                            </div>
+                        </div>
                         <div class="inputContainer">
                             <label class="inputLabel inputLabelUnfocused" for="number-trailers">Number of Trailers</label>
                             <input type="number" id="number-trailers" name="number-trailers" is="emby-input"/>
@@ -450,27 +460,25 @@
                 element.value = selection;
             };
 
-            function initLibrarySelector(selectorID, optionID, optionValue) {
+            function initLibrarySelector(selectorID, optionValue, defaultLabel = '-') {
                 var selector = document.getElementById(selectorID);
-                mediaFolders.then((folderArray) => {
-                    var opt = document.createElement('option'); 
-                    opt.value = "-";
-                    opt.innerHTML = "-";
-                    selector.appendChild(opt);
+                return mediaFolders.then((folderArray) => {
+                    selector.add(new Option(defaultLabel, '-'));
                     for (const folder of folderArray) {
                         if (folder.CollectionType == "movies") {
-                            var opt = document.createElement('option'); 
-                            opt.value = folder.ItemId;
-                            opt.innerHTML = folder.Name;
-                            selector.appendChild(opt);
-                        };
-                    };
+                            selector.add(new Option(folder.Name, folder.ItemId));
+                        }
+                    }
                     selector.value = optionValue;
+                    if (optionValue && selector.selectedIndex === -1) {
+                        selector.add(new Option('Unavailable library', optionValue, false, true));
+                    }
                 });
             };
 
             $('.cinemaModeConfigurationPage').on('pageshow', function () {
                 Dashboard.showLoadingMsg();
+                clearList('trailersLibrarySelect');
                 clearList('trailerPreRollLibrarySelect');
                 clearList('featurePreRollLibrarySelect');
                 clearList('trailer-pre-roll-rules');
@@ -481,8 +489,6 @@
                 ApiClient.getPluginConfiguration(pluginId).then(function (config) {
                     $('#number-trailers', page).val(config.NumberOfTrailers);
                     document.getElementById('enforce-rating-limit-trailers').checked = config.EnforceRatingLimitTrailers;
-                    initLibrarySelector('trailerPreRollLibrarySelect', config.TrailerPreRollsLibrary, config.TrailerPreRollsLibrary);
-                    initLibrarySelector('featurePreRollLibrarySelect', config.FeaturePreRollsLibrary, config.FeaturePreRollsLibrary);
                     initPreRollRules('trailer-pre-roll-rules', config.TrailerPreRollsSelections);
                     initPreRollRules('feature-pre-roll-rules', config.FeaturePreRollsSelections);
 
@@ -494,6 +500,12 @@
 
                     initSeasonalTagDefs(config.SeasonalTagDefinitions);
                     initTrailerRules(config.TrailerSelectionRules);
+                    return Promise.all([
+                        initLibrarySelector('trailersLibrarySelect', config.TrailersLibrary || '-', 'Local movie trailers'),
+                        initLibrarySelector('trailerPreRollLibrarySelect', config.TrailerPreRollsLibrary || '-'),
+                        initLibrarySelector('featurePreRollLibrarySelect', config.FeaturePreRollsLibrary || '-')
+                    ]);
+                }).finally(function () {
                     Dashboard.hideLoadingMsg();
                 });
             });
@@ -503,11 +515,13 @@
 
                 var TrailerPreRollsLibrary = $('#trailerPreRollLibrarySelect').val();
                 var FeaturePreRollsLibrary = $('#featurePreRollLibrarySelect').val();
+                var TrailersLibrary = $('#trailersLibrarySelect').val();
                 var NumberOfTrailers = $('#number-trailers').val();
                 ApiClient.getPluginConfiguration(pluginId).then(function (config) {
 
                     config.TrailerPreRollsLibrary = TrailerPreRollsLibrary;
                     config.FeaturePreRollsLibrary = FeaturePreRollsLibrary;
+                    config.TrailersLibrary = TrailersLibrary || config.TrailersLibrary || '-';
                     config.TrailerPreRollsSelections = getPreRollRules('trailer-pre-roll-rules');
                     config.FeaturePreRollsSelections = getPreRollRules('feature-pre-roll-rules');
                     config.TrailerPreRollsRatingLimit = document.getElementById('enforce-rating-limit-trailer-pre-rolls').checked;
