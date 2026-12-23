@@ -70,6 +70,7 @@ namespace Jellyfin.Plugin.CinemaMode.Configuration
         public bool TrailerPreRollsIgnoreOutOfSeason { get; set; }
         public bool FeaturePreRollsIgnoreOutOfSeason { get; set; }
         public List<SeasonalTagDefinition> SeasonalTagDefinitions { get; set; }
+        public string TrailersLibrary { get; set; } = "-";
         public List<TrailerSelectionConfig> TrailerSelectionRules { get; set; }
         public bool EnforceRatingLimitTrailers { get; set; }
         public int NumberOfTrailers { get; set; }

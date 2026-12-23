@@ -100,9 +100,12 @@ ratings (`Unrated` or left `blank`) are considered suitable for all audiences. E
 
 ### Trailers
 
-The plugin will automatically find any trailers you have stored alongside the movies in your Jellyfin library. The
-plugin does not support playback of remote trailers. For information on how to add local trailers to Jellyfin, follow
-[this guide](https://jellyfin.org/docs/general/server/media/movies/#movie-extras). 
+#### Trailer Source
+
+**Local movie trailers** is the default and finds trailers stored alongside movies as
+[movie extras](https://jellyfin.org/docs/general/server/media/movies/#movie-extras).
+To play standalone trailer videos, put them in a Jellyfin library of type **Movies** and select it under **Trailer Source**.
+Selection rules and rating limits use the metadata of the items in the selected library.
 
 #### Number of Trailers
 
